@@ -2164,6 +2164,13 @@ export class CopilotAgentSession extends Disposable {
 	 */
 	private _lastSeenModelId: string | undefined;
 	/**
+	 * Model id before the last model switch. This is used when compaction
+	 * is triggered by a model switch - the usage should show the original
+	 * model (before the switch), not the new model. This preserves correct
+	 * attribution for BYOK models when context limits cause a switch.
+	 */
+	private _modelBeforeLastSwitch: string | undefined;
+	/**
 	 * Latest session-wide nano-AIU total reported by the SDK's usage metrics
 	 * (`rpc.usage.getMetrics`), which is authoritative for what the session as a
 	 * whole has been billed: it folds in every model call plus compaction,
@@ -8905,6 +8912,9 @@ export class CopilotAgentSession extends Disposable {
 		} finally {
 			this.refreshModelConfiguration();
 		}
+		if (model !== this._lastSeenModelId) {
+			this._modelBeforeLastSwitch = this._lastSeenModelId;
+		}
 		this._lastSeenModelId = model;
 		this._reportLocalModelSelection(model);
 	}
@@ -13546,7 +13556,8 @@ export class CopilotAgentSession extends Disposable {
 			const copilotUsage = readCopilotUsage(e.data.compactionTokensUsed);
 			const turn = this._owningRootTurn(parentToolCallId);
 			const compactionTokens = e.data.compactionTokensUsed;
-			const model = compactionTokens?.model ?? this._lastSeenModelId;
+			const isModelSwitchTrigger = e.data.trigger === 'model_switch';
+			const model = compactionTokens?.model ?? (isModelSwitchTrigger && this._modelBeforeLastSwitch) ?? this._lastSeenModelId;
 			const usageContext: UsageContext = {
 				inputTokens: compactionTokens?.inputTokens,
 				outputTokens: compactionTokens?.outputTokens,
@@ -13577,7 +13588,7 @@ export class CopilotAgentSession extends Disposable {
 				const base = lastParentUsageTurnId === turnId ? lastParentUsage : undefined;
 				const usage: UsageInfo = {
 					...base,
-					model: base?.model ?? this._lastSeenModelId,
+					model: base?.model ?? model,
 					_meta: {
 						...(base?._meta ?? {}),
 						...(parentCopilotUsage ? { copilotUsage: parentCopilotUsage } : {}),
