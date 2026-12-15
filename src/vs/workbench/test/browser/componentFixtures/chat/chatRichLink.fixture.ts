@@ -78,6 +78,21 @@ export default defineThemedFixtureGroup({ path: 'chat/' }, {
 			}],
 		}),
 	}),
+	sentSessionLinkInChat: defineComponentFixture({
+		render: context => renderChatWidget(context, {
+			width: 720,
+			height: 320,
+			inputVisible: false,
+			linkPresentationService: createLinkPresentationService(buildAgentSessionLinkPresentation('Implement rich links', 'Agent session', 'inProgress')),
+			messages: [{
+				user: 'agent-host-session://copilotcli/rich-links is ready. Review its changes against agent-host-session://copilotcli/rich-links-review before merging',
+				assistant: [{
+					kind: 'markdown',
+					text: 'I will review the [implementation session](agent-host-session://copilotcli/rich-links).',
+				}],
+			}],
+		}),
+	}),
 	githubPullRequestInChat: defineComponentFixture({
 		render: context => renderChatWidget(context, {
 			width: 720,
@@ -115,6 +130,8 @@ export default defineThemedFixtureGroup({ path: 'chat/' }, {
 			{ authoredLabel: 'Review architecture', presentation: buildAgentSessionLinkPresentation('Review architecture', undefined, 'needsInput') },
 			{ authoredLabel: 'Update fixtures', presentation: buildAgentSessionLinkPresentation('Update fixtures', undefined, 'completed') },
 			{ authoredLabel: 'Run validation', presentation: buildAgentSessionLinkPresentation('Run validation', undefined, 'error') },
+			{ authoredLabel: 'Investigate tests', presentation: buildAgentSessionLinkPresentation('Investigate tests', undefined, 'inProgress', 'chat') },
+			{ authoredLabel: 'Resolving chat', presentation: { kind: 'resource', status: { kind: 'pending', label: 'Loading' } } },
 		]),
 	}),
 	presentationKinds: defineComponentFixture({

@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import type { GitHubTelemetryNotification } from '@github/copilot-sdk';
+import type { GitHubTelemetryNotification } from '@microsoft/copilot-sdk';
 import assert from 'assert';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 import { NullTelemetryServiceShape } from '../../../telemetry/common/telemetryUtils.js';
@@ -39,8 +39,8 @@ suite('CopilotSecondaryAssignmentContext', () => {
 		context.update(notification('secondary:2'));
 
 		assert.deepStrictEqual(telemetryService.experimentProperties, [
-			{ name: 'secondary_assignment_context', value: 'secondary:1' },
-			{ name: 'secondary_assignment_context', value: 'secondary:2' },
+			{ name: 'secondary.assignmentcontext', value: 'secondary:1' },
+			{ name: 'secondary.assignmentcontext', value: 'secondary:2' },
 		]);
 	});
 
@@ -52,7 +52,7 @@ suite('CopilotSecondaryAssignmentContext', () => {
 		context.update(notification('secondary:1'));
 
 		assert.deepStrictEqual(telemetryService.experimentProperties, [
-			{ name: 'secondary_assignment_context', value: 'secondary:1' },
+			{ name: 'secondary.assignmentcontext', value: 'secondary:1' },
 		]);
 	});
 });
