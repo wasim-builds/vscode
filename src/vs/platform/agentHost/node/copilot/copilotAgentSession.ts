@@ -9716,12 +9716,16 @@ export class CopilotAgentSession extends Disposable {
 					throw new Error('The runtime did not reset the context tier.');
 				}
 			}
-			await this._awaitControlPlaneRpc('session.setModel', this._wrapper.session.setModel(model, {
+			const setModelResult = await this._awaitControlPlaneRpc('session.setModel', this._wrapper.session.setModel(model, {
 				reasoningEffort: reasoningEffort ?? getModelSourceDefaultReasoningEffort(model, this._registeredByokConfig),
 				contextTier,
 				...(autoTier !== undefined ? { autoTier } : {}),
 				...(reasoningSummary ? { reasoningSummary } : {}),
 			}));
+			if (setModelResult?.confirmation_required) {
+				this._logService.info(`[Copilot:${this.sessionId}] Model switch requires compaction, waiting for completion`);
+				await this._waitForCompactionToComplete();
+			}
 			this._reasoningSummaryOmitted = omitReasoningSummary;
 			this._requestedModel = requested ?? { id: model };
 			// Its source may have been withdrawn while the runtime switched to it.
@@ -9732,6 +9736,30 @@ export class CopilotAgentSession extends Disposable {
 		}
 		this._lastSeenModelId = model;
 		this._reportLocalModelSelection(model);
+	}
+
+	private async _waitForCompactionToComplete(): Promise<void> {
+		if (!this._wrapper) {
+			return;
+		}
+		const compactionStart = this._wrapper.onSessionCompactionStart;
+		const compactionComplete = this._wrapper.onSessionCompactionComplete;
+
+		return new Promise<void>((resolve) => {
+			let subscription: IDisposable | undefined;
+			const timeout = setTimeout(() => {
+				this._logService.warn(`[Copilot:${this.sessionId}] Compaction wait timed out after 60s`);
+				subscription?.dispose();
+				resolve();
+			}, 60000);
+
+			subscription = compactionComplete(() => {
+				clearTimeout(timeout);
+				subscription?.dispose();
+				this._logService.info(`[Copilot:${this.sessionId}] Compaction completed, model switch confirmed`);
+				resolve();
+			});
+		});
 	}
 
 	refreshModelConfiguration(): void {
